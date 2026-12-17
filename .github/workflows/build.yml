@@ -1,0 +1,441 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create project and embed main.dart
+        run: |
+          flutter create --platforms=android --project-name clima --org com.clima app
+          cat > app/lib/main.dart <<'DART_EOF'
+          // filename: lib/main.dart
+          import 'dart:convert';
+          import 'dart:ui';
+
+          import 'package:flutter/material.dart';
+          import 'package:http/http.dart' as http;
+
+          const String kApiKey = 'YOUR_OPENWEATHER_API_KEY'; // ← کلید رایگان از openweathermap.org
+
+          void main() {
+            WidgetsFlutterBinding.ensureInitialized();
+            runApp(const WeatherApp());
+          }
+
+          class WeatherApp extends StatelessWidget {
+            const WeatherApp({super.key});
+
+            @override
+            Widget build(BuildContext context) {
+              return MaterialApp(
+                debugShowCheckedModeBanner: false,
+                title: 'Clima',
+                theme: ThemeData(
+                  scaffoldBackgroundColor: Colors.black87,
+                  useMaterial3: true,
+                  textTheme: const TextTheme(
+                    titleLarge: TextStyle(color: Colors.white70, fontSize: 18),
+                    bodyLarge: TextStyle(color: Colors.white54, fontSize: 16),
+                  ),
+                ),
+                builder: (context, child) =>
+                    Directionality(textDirection: TextDirection.rtl, child: child!),
+                home: const HomeScreen(),
+              );
+            }
+          }
+
+          class HomeScreen extends StatefulWidget {
+            const HomeScreen({super.key});
+            @override
+            State<HomeScreen> createState() => _HomeScreenState();
+          }
+
+          class _HomeScreenState extends State<HomeScreen>
+              with SingleTickerProviderStateMixin {
+            late AnimationController _controller;
+            late Animation<double> _fadeAnim;
+
+            final List<Map<String, dynamic>> _cities = const [
+              {"name": "Tehran", "lat": 35.6892, "lon": 51.3890},
+              {"name": "Paris", "lat": 48.8566, "lon": 2.3522},
+              {"name": "New York", "lat": 40.7128, "lon": -74.0060},
+              {"name": "Tokyo", "lat": 35.6895, "lon": 139.6917},
+              {"name": "Sydney", "lat": -33.8688, "lon": 151.2093},
+              {"name": "Cairo", "lat": 30.0444, "lon": 31.2357},
+              {"name": "Rio", "lat": -22.9068, "lon": -43.1729},
+            ];
+
+            Map<String, String>? _currentWeather;
+            bool _isLoading = true;
+            String? _error;
+            String _selectedCity = 'Tehran';
+
+            @override
+            void initState() {
+              super.initState();
+              _controller = AnimationController(
+                  vsync: this, duration: const Duration(milliseconds: 1400));
+              _fadeAnim = Tween<double>(begin: 0, end: 1)
+                  .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+              _controller.forward();
+              _fetchWeather(_selectedCity);
+            }
+
+            Future<void> _fetchWeather(String city) async {
+              setState(() {
+                _isLoading = true;
+                _error = null;
+              });
+
+              if (kApiKey == 'YOUR_OPENWEATHER_API_KEY') {
+                setState(() {
+                  _isLoading = false;
+                  _error = 'کلید API را در بالای فایل main.dart قرار بده.';
+                });
+                return;
+              }
+
+              final c = _cities.firstWhere((e) => e['name'] == city);
+              final url =
+                  "https://api.openweathermap.org/data/2.5/weather?lat=${c['lat']}&lon=${c['lon']}&units=metric&lang=fa&appid=$kApiKey";
+              try {
+                final resp =
+                    await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+                if (!mounted) return;
+                if (resp.statusCode == 200) {
+                  final data = jsonDecode(resp.body);
+                  setState(() {
+                    _currentWeather = {
+                      'name': city,
+                      'temp': (data['main']['temp'] as num).toStringAsFixed(1),
+                      'feels': (data['main']['feels_like'] as num).toStringAsFixed(1),
+                      'pressure': data['main']['pressure'].toString(),
+                      'humidity': data['main']['humidity'].toString(),
+                      'wind': ((data['wind']['speed'] as num) * 3.6).toStringAsFixed(1),
+                      'description': data['weather'][0]['description'].toString(),
+                      'icon': data['weather'][0]['icon'].toString(),
+                    };
+                    _isLoading = false;
+                  });
+                  _controller
+                    ..reset()
+                    ..forward();
+                } else {
+                  setState(() {
+                    _isLoading = false;
+                    _error = resp.statusCode == 401
+                        ? 'کلید API نامعتبر است (یا هنوز فعال نشده).'
+                        : 'خطا در دریافت اطلاعات (کد ${resp.statusCode})';
+                  });
+                }
+              } catch (e) {
+                if (!mounted) return;
+                setState(() {
+                  _isLoading = false;
+                  _error = 'اتصال اینترنت را بررسی کن.';
+                });
+              }
+            }
+
+            @override
+            void dispose() {
+              _controller.dispose();
+              super.dispose();
+            }
+
+            @override
+            Widget build(BuildContext context) {
+              final size = MediaQuery.of(context).size;
+              return Scaffold(
+                body: Stack(
+                  children: [
+                    // Fluid gradient background
+                    AnimatedBuilder(
+                      animation: _controller,
+                      builder: (_, __) => Container(
+                        width: double.infinity,
+                        height: double.infinity,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.deepPurple[900]!.withOpacity(0.95),
+                              Colors.deepPurple[700]!.withOpacity(0.95),
+                              Colors.indigo[900]!.withOpacity(0.95),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: size.width * 0.08, vertical: size.height * 0.06),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Glassy header bar
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(30),
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.all(size.width * 0.04),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white12,
+                                    borderRadius: BorderRadius.circular(30),
+                                    border: Border.all(color: Colors.white24, width: 1),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      AnimatedIcon(
+                                          icon: AnimatedIcons.menu_arrow,
+                                          size: 28,
+                                          color: Colors.white70,
+                                          progress: _fadeAnim),
+                                      const SizedBox(width: 12),
+                                      Text('🌤 Clima',
+                                          style: Theme.of(context).textTheme.titleLarge),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // City dropdown
+                            _buildCityDropdown(size),
+
+                            const SizedBox(height: 30),
+
+                            // Weather card
+                            if (_isLoading)
+                              _glassCard(context, size, "در حال بارگذاری...", Icons.autorenew)
+                            else if (_error != null)
+                              _glassCard(context, size, _error!, Icons.error_outline)
+                            else if (_currentWeather != null)
+                              _weatherCard(context, size),
+
+                            const SizedBox(height: 40),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            Widget _buildCityDropdown(Size size) {
+              return Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(
+                    horizontal: size.width * 0.06, vertical: size.height * 0.005),
+                decoration: BoxDecoration(
+                  color: Colors.white12,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white24, width: 1),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _selectedCity,
+                    isExpanded: true,
+                    icon: const Icon(Icons.arrow_drop_down, color: Colors.white54),
+                    dropdownColor: Colors.black87,
+                    style: const TextStyle(color: Colors.white, fontSize: 16),
+                    items: _cities.map((city) {
+                      return DropdownMenuItem<String>(
+                        value: city['name'] as String,
+                        child: Text(city['name'] as String),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _selectedCity = val);
+                        _fetchWeather(val);
+                      }
+                    },
+                  ),
+                ),
+              );
+            }
+
+            Widget _glassCard(
+                BuildContext context, Size size, String title, IconData icon) {
+              return Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(size.width * 0.05),
+                decoration: BoxDecoration(
+                  color: Colors.white12,
+                  borderRadius: BorderRadius.circular(25),
+                  border: Border.all(color: Colors.white10, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Icon(icon, color: Colors.white54, size: 26),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(title,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyLarge
+                              ?.copyWith(color: Colors.white70)),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            Widget _weatherCard(BuildContext context, Size size) {
+              final w = _currentWeather!;
+              return AnimatedBuilder(
+                animation: _fadeAnim,
+                builder: (_, __) => Opacity(
+                  opacity: _fadeAnim.value,
+                  child: Transform.translate(
+                    offset: Offset(0, 20 * (1 - _fadeAnim.value)),
+                    child: Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(size.width * 0.06),
+                      decoration: BoxDecoration(
+                        color: Colors.white12,
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: Colors.white24, width: 1),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            w['name']!,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 10),
+                          Transform.scale(
+                            scale: 0.9 + (_fadeAnim.value * 0.3),
+                            child: Icon(
+                              _getIconData(w['icon']!),
+                              size: 100,
+                              color: Colors.cyanAccent,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            alignment: WrapAlignment.spaceAround,
+                            runSpacing: 16,
+                            spacing: 20,
+                            children: [
+                              _statItem(context, '🌡', '${w['temp']}°C', 'دما'),
+                              _statItem(context, '🤒', '${w['feels']}°C', 'احساس واقعی'),
+                              _statItem(context, '💨', '${w['wind']} km/h', 'باد'),
+                              _statItem(context, '💧', '${w['humidity']}%', 'رطوبت'),
+                              _statItem(context, '🔻', '${w['pressure']} hPa', 'فشار'),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            w['description']!,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Colors.white54, fontStyle: FontStyle.italic),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            Widget _statItem(
+                BuildContext context, String emoji, String value, String subtitle) {
+              return Column(
+                children: [
+                  Text(value,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: Colors.cyanAccent, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(emoji, style: const TextStyle(fontSize: 18)),
+                  Text(subtitle,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: Colors.white54)),
+                ],
+              );
+            }
+
+            IconData _getIconData(String ico) {
+              switch (ico) {
+                case '01d':
+                  return Icons.wb_sunny;
+                case '01n':
+                  return Icons.nightlight_round;
+                case '02d':
+                case '02n':
+                case '03d':
+                case '03n':
+                case '04d':
+                case '04n':
+                  return Icons.cloud;
+                case '09d':
+                case '09n':
+                case '10d':
+                case '10n':
+                  return Icons.grain;
+                case '11d':
+                case '11n':
+                  return Icons.thunderstorm;
+                case '13d':
+                case '13n':
+                  return Icons.ac_unit;
+                case '50d':
+                case '50n':
+                  return Icons.water;
+                default:
+                  return Icons.help_outline;
+              }
+            }
+          }
+          DART_EOF
+          cd app
+          flutter pub add http
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+
+      - name: Pre-install Android NDK (with retries)
+        run: |
+          SDKM=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
+          for i in 1 2 3 4; do
+            rm -rf /usr/local/lib/android/sdk/ndk/28.2.13676358
+            if yes | $SDKM "ndk;28.2.13676358"; then break; fi
+            echo "NDK download failed (attempt $i), retrying..."
+            sleep 10
+          done
+
+      - name: Build release APK
+        working-directory: app
+        run: flutter build apk --release || (sleep 10 && flutter build apk --release)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clima-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk

@@ -3,439 +3,325 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Unpack project
+        run: |
+          cat > project.b64 <<'EOF_B64'
+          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
+          EOF_B64
+          mkdir proj
+          base64 -d project.b64 | tar xJ -C proj
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: 17
 
-      - uses: subosito/flutter-action@v2
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          channel: stable
-          cache: true
-
-      - name: Create project and embed main.dart
-        run: |
-          flutter create --platforms=android --project-name clima --org com.clima app
-          cat > app/lib/main.dart <<'DART_EOF'
-          // filename: lib/main.dart
-          import 'dart:convert';
-          import 'dart:ui';
-
-          import 'package:flutter/material.dart';
-          import 'package:http/http.dart' as http;
-
-          const String kApiKey = 'YOUR_OPENWEATHER_API_KEY'; // ← کلید رایگان از openweathermap.org
-
-          void main() {
-            WidgetsFlutterBinding.ensureInitialized();
-            runApp(const WeatherApp());
-          }
-
-          class WeatherApp extends StatelessWidget {
-            const WeatherApp({super.key});
-
-            @override
-            Widget build(BuildContext context) {
-              return MaterialApp(
-                debugShowCheckedModeBanner: false,
-                title: 'Clima',
-                theme: ThemeData(
-                  scaffoldBackgroundColor: Colors.black87,
-                  useMaterial3: true,
-                  textTheme: const TextTheme(
-                    titleLarge: TextStyle(color: Colors.white70, fontSize: 18),
-                    bodyLarge: TextStyle(color: Colors.white54, fontSize: 16),
-                  ),
-                ),
-                builder: (context, child) =>
-                    Directionality(textDirection: TextDirection.rtl, child: child!),
-                home: const HomeScreen(),
-              );
-            }
-          }
-
-          class HomeScreen extends StatefulWidget {
-            const HomeScreen({super.key});
-            @override
-            State<HomeScreen> createState() => _HomeScreenState();
-          }
-
-          class _HomeScreenState extends State<HomeScreen>
-              with SingleTickerProviderStateMixin {
-            late AnimationController _controller;
-            late Animation<double> _fadeAnim;
-
-            final List<Map<String, dynamic>> _cities = const [
-              {"name": "Tehran", "lat": 35.6892, "lon": 51.3890},
-              {"name": "Paris", "lat": 48.8566, "lon": 2.3522},
-              {"name": "New York", "lat": 40.7128, "lon": -74.0060},
-              {"name": "Tokyo", "lat": 35.6895, "lon": 139.6917},
-              {"name": "Sydney", "lat": -33.8688, "lon": 151.2093},
-              {"name": "Cairo", "lat": 30.0444, "lon": 31.2357},
-              {"name": "Rio", "lat": -22.9068, "lon": -43.1729},
-            ];
-
-            Map<String, String>? _currentWeather;
-            bool _isLoading = true;
-            String? _error;
-            String _selectedCity = 'Tehran';
-
-            @override
-            void initState() {
-              super.initState();
-              _controller = AnimationController(
-                  vsync: this, duration: const Duration(milliseconds: 1400));
-              _fadeAnim = Tween<double>(begin: 0, end: 1)
-                  .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-              _controller.forward();
-              _fetchWeather(_selectedCity);
-            }
-
-            Future<void> _fetchWeather(String city) async {
-              setState(() {
-                _isLoading = true;
-                _error = null;
-              });
-
-              if (kApiKey == 'YOUR_OPENWEATHER_API_KEY') {
-                setState(() {
-                  _isLoading = false;
-                  _error = 'کلید API را در بالای فایل main.dart قرار بده.';
-                });
-                return;
-              }
-
-              final c = _cities.firstWhere((e) => e['name'] == city);
-              final url =
-                  "https://api.openweathermap.org/data/2.5/weather?lat=${c['lat']}&lon=${c['lon']}&units=metric&lang=fa&appid=$kApiKey";
-              try {
-                final resp =
-                    await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
-                if (!mounted) return;
-                if (resp.statusCode == 200) {
-                  final data = jsonDecode(resp.body);
-                  setState(() {
-                    _currentWeather = {
-                      'name': city,
-                      'temp': (data['main']['temp'] as num).toStringAsFixed(1),
-                      'feels': (data['main']['feels_like'] as num).toStringAsFixed(1),
-                      'pressure': data['main']['pressure'].toString(),
-                      'humidity': data['main']['humidity'].toString(),
-                      'wind': ((data['wind']['speed'] as num) * 3.6).toStringAsFixed(1),
-                      'description': data['weather'][0]['description'].toString(),
-                      'icon': data['weather'][0]['icon'].toString(),
-                    };
-                    _isLoading = false;
-                  });
-                  _controller
-                    ..reset()
-                    ..forward();
-                } else {
-                  setState(() {
-                    _isLoading = false;
-                    _error = resp.statusCode == 401
-                        ? 'کلید API نامعتبر است (یا هنوز فعال نشده).'
-                        : 'خطا در دریافت اطلاعات (کد ${resp.statusCode})';
-                  });
-                }
-              } catch (e) {
-                if (!mounted) return;
-                setState(() {
-                  _isLoading = false;
-                  _error = 'اتصال اینترنت را بررسی کن.';
-                });
-              }
-            }
-
-            @override
-            void dispose() {
-              _controller.dispose();
-              super.dispose();
-            }
-
-            @override
-            Widget build(BuildContext context) {
-              final size = MediaQuery.of(context).size;
-              return Scaffold(
-                body: Stack(
-                  children: [
-                    // Fluid gradient background
-                    AnimatedBuilder(
-                      animation: _controller,
-                      builder: (_, __) => Container(
-                        width: double.infinity,
-                        height: double.infinity,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.deepPurple[900]!.withOpacity(0.95),
-                              Colors.deepPurple[700]!.withOpacity(0.95),
-                              Colors.indigo[900]!.withOpacity(0.95),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: size.width * 0.08, vertical: size.height * 0.06),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Glassy header bar
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(30),
-                              child: BackdropFilter(
-                                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: EdgeInsets.all(size.width * 0.04),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white12,
-                                    borderRadius: BorderRadius.circular(30),
-                                    border: Border.all(color: Colors.white24, width: 1),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      AnimatedIcon(
-                                          icon: AnimatedIcons.menu_arrow,
-                                          size: 28,
-                                          color: Colors.white70,
-                                          progress: _fadeAnim),
-                                      const SizedBox(width: 12),
-                                      Text('🌤 Clima',
-                                          style: Theme.of(context).textTheme.titleLarge),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-
-                            // City dropdown
-                            _buildCityDropdown(size),
-
-                            const SizedBox(height: 30),
-
-                            // Weather card
-                            if (_isLoading)
-                              _glassCard(context, size, "در حال بارگذاری...", Icons.autorenew)
-                            else if (_error != null)
-                              _glassCard(context, size, _error!, Icons.error_outline)
-                            else if (_currentWeather != null)
-                              _weatherCard(context, size),
-
-                            const SizedBox(height: 40),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            Widget _buildCityDropdown(Size size) {
-              return Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(
-                    horizontal: size.width * 0.06, vertical: size.height * 0.005),
-                decoration: BoxDecoration(
-                  color: Colors.white12,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white24, width: 1),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedCity,
-                    isExpanded: true,
-                    icon: const Icon(Icons.arrow_drop_down, color: Colors.white54),
-                    dropdownColor: Colors.black87,
-                    style: const TextStyle(color: Colors.white, fontSize: 16),
-                    items: _cities.map((city) {
-                      return DropdownMenuItem<String>(
-                        value: city['name'] as String,
-                        child: Text(city['name'] as String),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() => _selectedCity = val);
-                        _fetchWeather(val);
-                      }
-                    },
-                  ),
-                ),
-              );
-            }
-
-            Widget _glassCard(
-                BuildContext context, Size size, String title, IconData icon) {
-              return Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(size.width * 0.05),
-                decoration: BoxDecoration(
-                  color: Colors.white12,
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: Colors.white10, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Icon(icon, color: Colors.white54, size: 26),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(title,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(color: Colors.white70)),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            Widget _weatherCard(BuildContext context, Size size) {
-              final w = _currentWeather!;
-              return AnimatedBuilder(
-                animation: _fadeAnim,
-                builder: (_, __) => Opacity(
-                  opacity: _fadeAnim.value,
-                  child: Transform.translate(
-                    offset: Offset(0, 20 * (1 - _fadeAnim.value)),
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(size.width * 0.06),
-                      decoration: BoxDecoration(
-                        color: Colors.white12,
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(color: Colors.white24, width: 1),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            w['name']!,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 10),
-                          Transform.scale(
-                            scale: 0.9 + (_fadeAnim.value * 0.3),
-                            child: Icon(
-                              _getIconData(w['icon']!),
-                              size: 100,
-                              color: Colors.cyanAccent,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            alignment: WrapAlignment.spaceAround,
-                            runSpacing: 16,
-                            spacing: 20,
-                            children: [
-                              _statItem(context, '🌡', '${w['temp']}°C', 'دما'),
-                              _statItem(context, '🤒', '${w['feels']}°C', 'احساس واقعی'),
-                              _statItem(context, '💨', '${w['wind']} km/h', 'باد'),
-                              _statItem(context, '💧', '${w['humidity']}%', 'رطوبت'),
-                              _statItem(context, '🔻', '${w['pressure']} hPa', 'فشار'),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            w['description']!,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.white54, fontStyle: FontStyle.italic),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            Widget _statItem(
-                BuildContext context, String emoji, String value, String subtitle) {
-              return Column(
-                children: [
-                  Text(value,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Colors.cyanAccent, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Text(emoji, style: const TextStyle(fontSize: 18)),
-                  Text(subtitle,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: Colors.white54)),
-                ],
-              );
-            }
-
-            IconData _getIconData(String ico) {
-              switch (ico) {
-                case '01d':
-                  return Icons.wb_sunny;
-                case '01n':
-                  return Icons.nightlight_round;
-                case '02d':
-                case '02n':
-                case '03d':
-                case '03n':
-                case '04d':
-                case '04n':
-                  return Icons.cloud;
-                case '09d':
-                case '09n':
-                case '10d':
-                case '10n':
-                  return Icons.grain;
-                case '11d':
-                case '11n':
-                  return Icons.thunderstorm;
-                case '13d':
-                case '13n':
-                  return Icons.ac_unit;
-                case '50d':
-                case '50n':
-                  return Icons.water;
-                default:
-                  return Icons.help_outline;
-              }
-            }
-          }
-          DART_EOF
-          cd app
-          flutter pub add http
-          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
-
-      - name: Pre-install Android NDK (with retries)
-        run: |
-          SDKM=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
-          for i in 1 2 3 4; do
-            rm -rf /usr/local/lib/android/sdk/ndk/28.2.13676358
-            if yes | $SDKM "ndk;28.2.13676358"; then break; fi
-            echo "NDK download failed (attempt $i), retrying..."
-            sleep 10
-          done
+          gradle-version: 8.7
 
       - name: Build release APK
-        working-directory: app
-        run: flutter build apk --release || (sleep 10 && flutter build apk --release)
+        working-directory: proj
+        run: gradle assembleRelease --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Publish APK to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp proj/app/build/outputs/apk/release/*.apk RAther.apk
+          gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create latest RAther.apk --repo "$GITHUB_REPOSITORY" --title "RAther latest build" --notes "Build $GITHUB_RUN_NUMBER"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/RAther.apk" >> "$GITHUB_STEP_SUMMARY"
+
+  # Installs and opens the APK on an emulator, so a broken build shows its real error.
+  install-test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download latest --pattern RAther.apk --repo "$GITHUB_REPOSITORY"
+
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Write the test
+        run: |
+          cat > test.sh <<'EOF_TEST'
+          say() { echo "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          out=$(adb install RAther.apk 2>&1); say "INSTALL: $out"
+          echo "$out" | grep -q Success || exit 1
+          adb logcat -c
+          adb shell am start -W -n com.rather.weather/.MainActivity
+          sleep 20
+          if adb shell pidof com.rather.weather; then say "LAUNCH: ok"; else
+            say "LAUNCH: crashed"; say '```'; adb logcat -d -s AndroidRuntime:E | tail -60 | tee -a "$GITHUB_STEP_SUMMARY"; say '```'; exit 1
+          fi
+          EOF_TEST
+
+      - name: Install and launch on Android 15
+        uses: reactivecircus/android-emulator-runner@v2
         with:
-          name: clima-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: bash test.sh
